@@ -12,7 +12,7 @@ FE와 BE가 같은 요청/응답 기준으로 개발하기 위해 API 명세서�
 
 ## API 설계 링크
 
-- Google Sheet: 추후 최종 링크 추가
+- Google Sheet: https://docs.google.com/spreadsheets/d/1jYZWidDVTHMXt_ER3BXf831VzcXIv8CYNg1_E8YXP1A/edit?usp=sharing
 
 ## 핵심 API 범위
 
