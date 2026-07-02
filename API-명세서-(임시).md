@@ -87,11 +87,272 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 - 바코드 조회: 선물 사용에 필요한 바코드 정보를 조회합니다.
 - 선물 사용 처리: 선물 상태를 미사용에서 사용완료로 변경합니다.
 
+## API 상세
+
+### 1. 회원가입
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| POST | /users/signup | email, password, name, phone, birth_date, gender | 이메일, 비밀번호, 이름, 전화번호, 생년월일, 성별을 입력받아 새로운 사용자 계정을 생성 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 201 | { "status": 201, "message": "register_success", "data": { "userId": 1, "email": "test@test.kr", "name": "홍길동", "phone": "010-1234-5678", "birthDate": "2000-01-01", "gender": "M" } } |
+| 400 | { "status": 400, "message": "required_email", "data": null } |
+| 400 | { "status": 400, "message": "required_password", "data": null } |
+| 400 | { "status": 400, "message": "invalid_email", "data": null } |
+| 409 | { "status": 409, "message": "already_exist_email", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 2. 로그인
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| POST | /users/login | email, password | 이메일과 비밀번호를 검증하여 로그인 세션 생성 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "login_success", "data": { "userId": 1, "email": "test@test.kr", "name": "홍길동" } } |
+| 400 | { "status": 400, "message": "required_email", "data": null } |
+| 400 | { "status": 400, "message": "required_password", "data": null } |
+| 401 | { "status": 401, "message": "invalid_email_or_password", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 3. 상품 목록 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /products | 없음 | 등록된 모든 상품 목록 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_products_success", "data": [ { "productId": 1, "name": "아메리카노", "price": 4500, "thumbnailUrl": "/public/image/product/americano.jpg", "category": "coffee" } ] } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 4. 상품 상세 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /products/{id} | 없음 | 특정 상품 ID에 해당하는 상품 상세 정보 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_product_success", "data": { "productId": 1, "name": "아메리카노", "price": 4500, "description": "진한 에스프레소 커피", "thumbnailUrl": "/public/image/product/americano.jpg", "category": "coffee" } } |
+| 400 | { "status": 400, "message": "invalid_product_id", "data": null } |
+| 404 | { "status": 404, "message": "not_found_product", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 5. 주문 생성
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| POST | /orders | buyer_id, receiver_id, product_id, giftMessage | 구매자, 수신자, 상품, 선물 메시지를 바탕으로 주문 생성 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 201 | { "status": 201, "message": "create_order_success", "data": { "orderId": 1, "buyerId": 1, "receiverId": 1, "productId": 1, "totalPrice": 4500, "paymentStatus": "pending", "giftMessage": "생일 축하해!" } } |
+| 400 | { "status": 400, "message": "required_buyer_id", "data": null } |
+| 400 | { "status": 400, "message": "required_receiver_id", "data": null } |
+| 400 | { "status": 400, "message": "required_product_id", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 404 | { "status": 404, "message": "not_found_product", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 6. 주문 상세 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /orders/{id} | 없음 | 특정 주문 ID에 대한 주문 상세 정보 및 결제 상태 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_order_success", "data": { "orderId": 1, "buyer": { "userId": 1, "name": "홍길동" }, "receiver": { "userId": 1, "name": "홍길동" }, "product": { "productId": 1, "name": "아메리카노", "price": 4500 }, "paymentStatus": "paid", "giftId": 1 } } |
+| 400 | { "status": 400, "message": "invalid_order_id", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 404 | { "status": 404, "message": "not_found_order", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 7. 주문 내역 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /users/{id}/orders | 없음 | 특정 사용자가 주문한 내역 목록 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_user_orders_success", "data": [ { "orderId": 1, "productId": 1, "productName": "아메리카노", "totalPrice": 4500, "paymentStatus": "paid" } ] } |
+| 400 | { "status": 400, "message": "invalid_user_id", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 404 | { "status": 404, "message": "not_found_user", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 8. 받은 선물 목록 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /users/{id}/gifts | 없음 | 특정 사용자가 받은 전체 선물 목록 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_user_gifts_success", "data": [ { "giftId": 1, "productId": 1, "productName": "아메리카노", "thumbnailUrl": "/public/image/product/americano.jpg", "senderName": "홍길동", "status": "unused" } ] } |
+| 400 | { "status": 400, "message": "invalid_user_id", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 404 | { "status": 404, "message": "not_found_user", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 9. 미사용 선물함 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /users/{id}/gifts?status=unused | 없음 | 받은 선물 중 아직 사용하지 않은 선물 목록 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_user_gifts_success", "data": [ { "giftId": 1, "productId": 1, "productName": "아메리카노", "brandName": "메가MGC커피", "imageUrl": "https://example.com/images/products/americano.png", "status": "unused", "barcode": "8800000000001" } ] } |
+| 400 | { "status": 400, "message": "invalid_user_id", "data": null } |
+| 400 | { "status": 400, "message": "invalid_status", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 10. 사용완료 선물함 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /users/{id}/gifts?status=used | 없음 | 받은 선물 중 이미 사용 완료된 선물 목록 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_user_gifts_success", "data": [ { "giftId": 2, "productId": 1, "productName": "아메리카노", "status": "used", "usedAt": "2026-07-01T09:00:00.000Z" } ] } |
+| 400 | { "status": 400, "message": "invalid_user_id", "data": null } |
+| 400 | { "status": 400, "message": "invalid_status", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 11. 선물 상세 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /gifts/{id} | 없음 | 받은 선물의 상품, 보낸 사람, 받은 사람, 메시지, 바코드, 상태 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_gift_success", "data": { "giftId": 1, "product": { "productId": 1, "name": "아메리카노", "thumbnailUrl": "/public/image/product/americano.jpg" }, "sender": { "userId": 1, "name": "홍길동" }, "receiver": { "userId": 1, "name": "홍길동" }, "message": "고마워!", "barcode": "8800000000001", "status": "unused", "usedAt": null } } |
+| 400 | { "status": 400, "message": "invalid_gift_id", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 404 | { "status": 404, "message": "not_found_gift", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 12. 결제 MOCK 처리
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| POST | /payments/mock | order_id, amount, payment_method | 실제 결제 연동 없이 테스트용 결제 성공 처리 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "mock_payment_success", "data": { "orderId": 1, "amount": 4500, "paymentMethod": "mock", "paymentStatus": "paid", "giftId": 1, "status": "unused" } } |
+| 400 | { "status": 400, "message": "required_order_id", "data": null } |
+| 400 | { "status": 400, "message": "invalid_amount", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 404 | { "status": 404, "message": "not_found_order", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 13. 바코드 조회
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| GET | /gifts/{id}/barcode | 없음 | 특정 선물 사용에 필요한 바코드 번호 또는 이미지 조회 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "get_barcode_success", "data": { "giftId": 1, "barcode": "8800000000001", "barcodeImageUrl": "/public/image/barcode/1.png", "status": "unused" } } |
+| 400 | { "status": 400, "message": "invalid_gift_id", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 404 | { "status": 404, "message": "not_found_gift", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
+### 14. 선물 사용 처리
+
+#### 요청 정보
+
+| Request method | url | body | 설명 |
+| --- | --- | --- | --- |
+| PATCH | /gifts/{id}/use | status | 특정 선물 상태를 사용 완료로 변경 |
+
+#### 응답 예시
+
+| status code | 내용 |
+| --- | --- |
+| 200 | { "status": 200, "message": "use_gift_success", "data": { "giftId": 1, "status": "used", "usedAt": "2026-07-01T09:00:00.000Z" } } |
+| 400 | { "status": 400, "message": "invalid_gift_id", "data": null } |
+| 400 | { "status": 400, "message": "already_used_gift", "data": null } |
+| 401 | { "status": 401, "message": "required_authorization", "data": null } |
+| 403 | { "status": 403, "message": "required_permission", "data": null } |
+| 404 | { "status": 404, "message": "not_found_gift", "data": null } |
+| 500 | { "status": 500, "message": "internal_server_error", "data": null } |
+
 ## 주요 응답 데이터 기준
 
 ### 상품 목록 조회
-
-상품 목록 화면에서 필요한 주요 데이터는 다음과 같습니다.
 
 - productId
 - name
@@ -100,8 +361,6 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 - category
 
 ### 상품 상세 조회
-
-상품 상세 화면에서 필요한 주요 데이터는 다음과 같습니다.
 
 - productId
 - name
@@ -112,14 +371,14 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 
 ### 주문 생성
 
-주문 생성 요청에서 필요한 주요 데이터는 다음과 같습니다.
+요청 데이터:
 
 - buyer_id
 - receiver_id
 - product_id
 - giftMessage
 
-주문 생성 응답에서 필요한 주요 데이터는 다음과 같습니다.
+응답 데이터:
 
 - orderId
 - buyerId
@@ -132,8 +391,6 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 
 ### 받은 선물 목록 조회
 
-선물함 화면에서 필요한 주요 데이터는 다음과 같습니다.
-
 - giftId
 - productId
 - productName
@@ -144,8 +401,6 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 - createdAt
 
 ### 선물 상세 조회
-
-선물 상세 화면에서 필요한 주요 데이터는 다음과 같습니다.
 
 - giftId
 - product
@@ -159,16 +414,12 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 
 ### 바코드 조회
 
-바코드 화면에서 필요한 주요 데이터는 다음과 같습니다.
-
 - giftId
 - barcode
 - barcodeImageUrl
 - status
 
 ### 선물 사용 처리
-
-선물 사용 처리 후 필요한 주요 데이터는 다음과 같습니다.
 
 - giftId
 - status
@@ -180,6 +431,7 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 - 미사용/사용완료 선물함을 쿼리 파라미터로 나누는 방식이 적절한지
 - API 요청/응답 필드명이 일관적인지
 - 선물함과 선물 상세 화면에 필요한 응답 데이터가 충분한지
+- 주문 내역 조회가 M2 필수 범위인지, M3 이후 기능인지
 
 ## 검토 요청
 
