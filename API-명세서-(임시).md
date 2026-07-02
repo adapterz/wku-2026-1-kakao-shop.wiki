@@ -119,6 +119,54 @@ ERD 설계 전에 API 범위와 요청/응답 흐름을 먼저 확인하기 위�
 - API 요청/응답 필드명이 일관적인지
 - 선물함과 선물 상세 화면에 필요한 응답 데이터가 충분한지
 
+## API 상세 요약
+
+### 회원
+
+| 기능 | 요청 | 주요 응답 | 상태코드 |
+| --- | --- | --- | --- |
+| 회원가입 | POST /users/signup | userId, email, name, phone, birthDate, gender | 201, 400, 409, 500 |
+| 로그인 | POST /users/login | userId, email, name | 200, 400, 401, 500 |
+| 로그아웃 | POST /users/logout | logout_success | 200, 401, 500 |
+| 내 정보 조회 | GET /users/me | userId, email, name, phone, birthDate, gender | 200, 401, 500 |
+
+### 상품
+
+| 기능 | 요청 | 주요 응답 | 상태코드 |
+| --- | --- | --- | --- |
+| 상품 목록 조회 | GET /products | productId, name, price, thumbnailUrl, category | 200, 500 |
+| 상품 상세 조회 | GET /products/{id} | productId, name, price, description, thumbnailUrl, category | 200, 400, 404, 500 |
+
+### 주문
+
+| 기능 | 요청 | 주요 응답 | 상태코드 |
+| --- | --- | --- | --- |
+| 주문 생성 | POST /orders | orderId, buyerId, receiverId, productId, totalPrice, paymentStatus, giftMessage | 201, 400, 401, 404, 500 |
+| 주문 상세 조회 | GET /orders/{id} | orderId, buyer, receiver, product, paymentStatus, giftId | 200, 400, 401, 403, 404, 500 |
+| 주문 내역 조회 | GET /users/{id}/orders | orderId, productId, productName, totalPrice, paymentStatus | 200, 400, 401, 403, 404, 500 |
+
+### 결제
+
+| 기능 | 요청 | 주요 응답 | 상태코드 |
+| --- | --- | --- | --- |
+| 결제 MOCK 처리 | POST /payments/mock | orderId, amount, paymentMethod, paymentStatus, giftId | 200, 400, 401, 404, 500 |
+
+### 선물함
+
+| 기능 | 요청 | 주요 응답 | 상태코드 |
+| --- | --- | --- | --- |
+| 받은 선물 목록 조회 | GET /users/{id}/gifts | giftId, productId, productName, thumbnailUrl, senderName, status | 200, 400, 401, 403, 404, 500 |
+| 미사용 선물함 조회 | GET /users/{id}/gifts?status=unused | giftId, productId, productName, brandName, imageUrl, status, barcode | 200, 400, 401, 403, 500 |
+| 사용완료 선물함 조회 | GET /users/{id}/gifts?status=used | giftId, productId, productName, status, usedAt | 200, 400, 401, 403, 500 |
+
+### 선물 상세 및 바코드
+
+| 기능 | 요청 | 주요 응답 | 상태코드 |
+| --- | --- | --- | --- |
+| 선물 상세 조회 | GET /gifts/{id} | giftId, product, sender, receiver, message, barcode, status, usedAt | 200, 400, 401, 403, 404, 500 |
+| 바코드 조회 | GET /gifts/{id}/barcode | giftId, barcode, barcodeImageUrl, status | 200, 400, 401, 403, 404, 500 |
+| 선물 사용 처리 | PATCH /gifts/{id}/use | giftId, status, usedAt | 200, 400, 401, 403, 404, 500 |
+
 ## 검토 요청
 
 위 API 설계를 기준으로 검토 부탁드립니다.
