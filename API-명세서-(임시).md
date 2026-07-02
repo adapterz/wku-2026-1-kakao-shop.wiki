@@ -2,11 +2,11 @@
 
 ## 문서 상태
 
-검토 요청 문서입니다.
+API 설계 검토 요청 문서입니다.
 
 본 문서는 2026-07-02 기준 1팀이 작성한 API 설계 내용을 바탕으로, 팀원 및 강사님 검토를 받기 위해 정리한 문서입니다.
 
-상세 요청값, 응답 예시, 상태 코드는 Google Sheet 원본을 기준으로 확인합니다.
+아직 ERD 설계 전 단계이므로, 이 문서에서는 API 범위, 요청/응답 구조, 화면 흐름에 필요한 데이터가 적절한지 확인하는 것을 목표로 합니다.
 
 ## API 설계 원본
 
@@ -14,269 +14,227 @@
 
 ## 검토 목적
 
-- M2 핵심 선물 흐름에 필요한 API 범위가 적절한지 확인합니다.
-- API 흐름과 ERD 테이블 구조가 맞는지 검토합니다.
-- 주문 생성, 결제 MOCK, 선물 발급, 선물 사용 흐름이 자연스러운지 확인합니다.
-- API 응답 필드가 FE 화면 구현과 DB 설계에 충분한지 확인합니다.
+- M2 핵심 선물 흐름에 필요한 API가 빠짐없이 정의되었는지 확인합니다.
+- FE 화면 구현에 필요한 응답 데이터가 충분한지 확인합니다.
+- BE 구현 시 요청값과 응답 형식이 명확한지 확인합니다.
+- DB 설계 전에 API 기준 데이터 흐름이 자연스러운지 확인합니다.
+- M2 필수 기능과 M3 이후 선택 기능을 구분합니다.
 
-## 핵심 흐름
+## M2 핵심 흐름
 
-회원가입 → 로그인 → 상품 조회 → 주문 생성 → 결제 MOCK → 선물 발급 → 선물함 조회 → 바코드 조회 → 선물 사용
+회원가입 → 로그인 → 상품 목록 조회 → 상품 상세 조회 → 주문 생성 → 결제 MOCK 처리 → 받은 선물함 조회 → 선물 상세 조회 → 바코드 조회 → 선물 사용 처리
 
-## 현재 ERD 검토 기준
+## API 목록
 
-| 테이블 | 역할 |
-| --- | --- |
-| users | 회원 정보, 구매자, 수신자 |
-| products | 상품 원본 정보 |
-| orders | 주문 정보, 결제 상태, 선물 메시지 |
-| gifts | 결제 완료 후 발급되는 선물 교환권, 바코드, 사용 상태 |
+| 분류 | 기능 | Method | URL | 비고 |
+| --- | --- | --- | --- | --- |
+| 회원 | 회원가입 | POST | /users/signup | 사용자 계정 생성 |
+| 회원 | 로그인 | POST | /users/login | 로그인 세션 생성 |
+| 회원 | 로그아웃 | POST | /users/logout | 로그인 세션 만료 |
+| 회원 | 내 정보 조회 | GET | /users/me | 현재 로그인 사용자 정보 조회 |
+| 상품 | 상품 목록 조회 | GET | /products | 홈 상품 목록 조회 |
+| 상품 | 상품 상세 조회 | GET | /products/{id} | 상품 상세 화면 조회 |
+| 주문 | 주문 생성 | POST | /orders | 상품, 수신자, 메시지를 바탕으로 주문 생성 |
+| 주문 | 주문 상세 조회 | GET | /orders/{id} | 주문 완료 화면 확인용 |
+| 주문 | 주문 내역 조회 | GET | /users/{id}/orders | M2 필수 여부 검토 필요 |
+| 결제 | 결제 MOCK 처리 | POST | /payments/mock | 실제 결제 없이 결제 성공 처리 |
+| 선물함 | 받은 선물 목록 조회 | GET | /users/{id}/gifts | 받은 선물 전체 조회 |
+| 선물함 | 미사용 선물함 조회 | GET | /users/{id}/gifts?status=unused | 미사용 탭 조회 |
+| 선물함 | 사용완료 선물함 조회 | GET | /users/{id}/gifts?status=used | 사용완료 탭 조회 |
+| 선물 | 선물 상세 조회 | GET | /gifts/{id} | 선물 상세 정보 및 메시지 확인 |
+| 바코드 | 바코드 조회 | GET | /gifts/{id}/barcode | 바코드 번호/이미지 조회 |
+| 바코드 | 선물 사용 처리 | PATCH | /gifts/{id}/use | 선물 상태를 used로 변경 |
 
-payments 테이블은 만들지 않는 방향으로 설계했습니다.
+## 기능별 검토 내용
 
-결제 상태는 `orders.payment_status`에서 관리하고, `/payments/mock`은 실제 결제 기록 저장이 아니라 주문을 결제 완료 처리하고 선물을 발급하는 MOCK 처리 API로 설계했습니다.
+### 회원
 
-## 테이블 역할 초안
+회원가입, 로그인, 로그아웃, 내 정보 조회 API를 포함합니다.
 
-### users
+검토할 내용:
 
-회원가입과 로그인을 위한 사용자 정보를 저장합니다.
+- 회원가입 요청값이 충분한가?
+- 로그인 후 세션 유지 방식이 명확한가?
+- 내 정보 조회 API가 FE에서 로그인 상태 확인에 충분한가?
+- 응답에서 비밀번호 또는 민감 정보가 노출되지 않는가?
 
-주요 컬럼 후보:
+### 상품
 
-- id
-- email
-- password
-- name
-- phone
-- birth_date
-- gender
-- created_at
-- updated_at
-- deleted_at
+상품 목록과 상품 상세 조회 API를 포함합니다.
 
-### products
+검토할 내용:
 
-상품 목록과 상품 상세 화면에 필요한 상품 원본 정보를 저장합니다.
+- 상품 목록 카드에 필요한 데이터가 응답에 포함되어 있는가?
+- 상품 상세 화면에 필요한 가격, 설명, 이미지 정보가 충분한가?
+- `thumbnailUrl`, `imageUrl` 등 이미지 필드명이 통일되어야 하는가?
+- `brandName`이 상품 목록/상세 응답에 필요한가?
 
-주요 컬럼 후보:
+### 주문
 
-- id
-- name
-- price
-- description
-- thumbnail_url
-- category
-- brand_name
-- created_at
-- updated_at
+주문 생성과 주문 상세 조회 API를 포함합니다.
 
-### orders
+검토할 내용:
 
-주문 정보와 결제 상태를 저장합니다.
+- 주문 생성 요청에 `buyer_id`, `receiver_id`, `product_id`, `giftMessage`가 필요한가?
+- `buyer_id`를 요청 body로 받을지, 로그인 세션에서 가져올지 결정이 필요한가?
+- 선물 메시지 필드명을 `giftMessage`로 통일할지 `message`로 통일할지 확인이 필요한가?
+- 주문 상세 조회가 M2 주문 완료 화면에 필요한가?
+- 주문 내역 조회는 M2 필수인지, M3 선택 기능인지 확인이 필요한가?
 
-orders가 관리하는 정보:
+### 결제
 
-- 구매자
-- 수신자
-- 상품
-- 선물 메시지
-- 총 결제 금액
-- 결제 상태
-- 결제 수단
-- 결제 완료 시각
+실제 결제 연동은 하지 않고, 결제 MOCK API를 사용합니다.
 
-주요 컬럼 후보:
+검토할 내용:
 
-- id
-- buyer_id
-- receiver_id
-- product_id
-- gift_message
-- total_price
-- payment_status
-- payment_method
-- paid_at
-- created_at
-- updated_at
+- `/payments/mock` API가 M2 흐름에 필요한가?
+- 주문 생성 직후 상태와 결제 완료 후 상태가 API 흐름상 명확한가?
+- 결제 성공 시 선물 발급까지 함께 처리하는 흐름이 적절한가?
+- 이미 결제된 주문을 다시 결제하는 경우의 에러 처리가 필요한가?
 
-### gifts
+### 선물함
 
-결제 완료 후 발급되는 선물 교환권 정보를 저장합니다.
+받은 선물 목록, 미사용 선물함, 사용완료 선물함 조회 API를 포함합니다.
 
-gifts가 관리하는 정보:
+검토할 내용:
 
-- 어떤 주문에서 발급되었는지
-- 어떤 상품 교환권인지
-- 바코드 정보
-- 사용 상태
-- 사용 시각
-- 만료 시각
+- 받은 선물 목록 조회만 두고 FE에서 `status`로 탭을 나눌지 확인이 필요합니다.
+- `?status=unused`, `?status=used` 쿼리 API를 별도로 유지할지 확인이 필요합니다.
+- 선물함 카드에 필요한 `productName`, `brandName`, `imageUrl`, `senderName`, `status`가 충분한지 확인이 필요합니다.
+- 미사용/사용완료 응답 필드 구조를 동일하게 맞출지 확인이 필요합니다.
 
-주요 컬럼 후보:
+### 선물 상세
 
-- id
-- order_id
-- product_id
-- barcode
-- barcode_image_url
-- status
-- used_at
-- expired_at
-- created_at
-- updated_at
+선물 상세 조회 API를 포함합니다.
 
-## ERD 관계 검토
+검토할 내용:
 
-| 관계 | 설명 |
-| --- | --- |
-| users 1 : N orders | 한 사용자는 여러 주문의 구매자가 될 수 있음 |
-| users 1 : N orders | 한 사용자는 여러 주문의 수신자가 될 수 있음 |
-| products 1 : N orders | 하나의 상품은 여러 주문에 포함될 수 있음 |
-| orders 1 : 0..1 gifts | 주문 생성 직후에는 gift가 없고, 결제 완료 후 gift가 생성됨 |
-| products 1 : N gifts | 하나의 상품은 여러 선물 교환권으로 발급될 수 있음 |
+- 선물 상세 화면에 상품 정보, 보낸 사람, 받은 사람, 메시지, 바코드, 사용 상태가 필요한가?
+- 주문 생성 시 저장한 메시지를 선물 상세에서 불러오는 구조가 명확한가?
+- 선물 상세 조회 권한은 받은 사람 기준으로 제한해야 하는가?
 
-## 핵심 설계 의도
+### 바코드
 
-### 1. payments 테이블을 만들지 않는 이유
+바코드 조회와 선물 사용 처리 API를 포함합니다.
 
-이번 프로젝트는 실제 PG 결제를 구현하지 않습니다.
+검토할 내용:
 
-따라서 별도의 `payments` 테이블을 만들기보다, 결제 상태를 `orders` 테이블에서 관리하는 방향으로 설계했습니다.
+- 바코드 조회 API와 선물 사용 처리 API의 역할이 구분되어 있는가?
+- 바코드 조회는 단순 조회만 담당하는가?
+- 선물 사용 처리는 `PATCH /gifts/{id}/use`에서 처리하는가?
+- 이미 사용된 선물을 다시 사용하려는 경우 에러 처리가 필요한가?
+- 사용 처리 후 `usedAt`을 응답에 포함하는 것이 적절한가?
 
-`/payments/mock` API 처리 시 예상 흐름:
+## 주요 검토 포인트
 
-- `orders.payment_status`를 `paid`로 변경
-- `orders.payment_method`를 `mock`으로 저장
-- `orders.paid_at` 저장
-- `gifts` row 생성
-- `gifts.status`를 `unused`로 저장
-- 바코드 및 만료일 생성
+### 1. 주문 생성 API 이름
 
-### 2. orders와 gifts를 분리한 이유
+현재 설계 시트에는 `주문 생성/선물 발급`으로 표현되어 있습니다.
 
-`orders`는 주문과 결제 상태를 담당합니다.
+다만 결제 MOCK 이후 선물이 발급되는 흐름이라면, API 이름은 아래처럼 정리하는 것이 더 자연스러울 수 있습니다.
 
-`gifts`는 결제 완료 후 발급되는 실제 선물 교환권을 담당합니다.
+- 주문 생성
+- 주문 생성 및 선물 메시지 저장
 
-| 구분 | 역할 |
-| --- | --- |
-| orders | 주문 정보, 결제 상태, 선물 메시지 |
-| gifts | 발급된 교환권, 바코드, 사용 상태, 만료일 |
+검토 필요:
 
-즉, `orders`는 주문/결제 흐름을 관리하고 `gifts`는 선물 사용 흐름을 관리합니다.
+- 선물 발급 시점이 주문 생성 시점인지, 결제 MOCK 성공 시점인지 확인
 
-### 3. gifts에 product_id를 포함한 이유
+### 2. 선물함 조회 방식
 
-정규화 관점에서는 `gifts.order_id → orders.product_id`로 상품을 찾을 수 있습니다.
+현재 설계에는 아래 API가 모두 포함되어 있습니다.
 
-하지만 `gifts`를 실제 선물 교환권 테이블로 본다면, 선물 ID만으로 어떤 상품 교환권인지 알 수 있도록 `gifts.product_id`를 포함하는 방향으로 설계했습니다.
+- GET /users/{id}/gifts
+- GET /users/{id}/gifts?status=unused
+- GET /users/{id}/gifts?status=used
 
-일반적으로 `gifts.product_id`는 결제 성공 시 `orders.product_id`를 복사해서 저장합니다.
+검토 필요:
 
-## API 기능 목록
+- 전체 선물 목록만 조회하고 FE에서 status로 탭을 나눌지
+- status query를 사용해 BE에서 필터링할지
+- 두 방식을 모두 둘 필요가 있는지
 
-| 분류 | API | 역할 |
-| --- | --- | --- |
-| 회원 | POST /users/signup | 회원가입 |
-| 회원 | POST /users/login | 로그인 |
-| 회원 | POST /users/logout | 로그아웃 |
-| 회원 | GET /users/me | 내 정보 조회 |
-| 상품 | GET /products | 상품 목록 조회 |
-| 상품 | GET /products/{id} | 상품 상세 조회 |
-| 주문 | POST /orders | 주문 생성 및 선물 메시지 저장 |
-| 주문 | GET /orders/{id} | 주문 상세 조회 |
-| 주문 | GET /users/{id}/orders | 사용자 주문 내역 조회 |
-| 결제 | POST /payments/mock | MOCK 결제 처리 및 선물 발급 |
-| 선물 | GET /users/{id}/gifts | 받은 선물함 조회 |
-| 선물 | GET /users/{id}/gifts?status=unused | 미사용 선물 조회 |
-| 선물 | GET /users/{id}/gifts?status=used | 사용완료 선물 조회 |
-| 선물 | GET /gifts/{id} | 선물 상세 조회 |
-| 선물 | GET /gifts/{id}/barcode | 바코드 조회 |
-| 선물 | PATCH /gifts/{id}/use | 선물 사용 처리 |
+### 3. 주문 내역 조회의 M2 포함 여부
 
-## API별 DB 처리 흐름
+현재 API 목록에는 `GET /users/{id}/orders`가 포함되어 있습니다.
 
-| API | 주요 DB 처리 |
-| --- | --- |
-| POST /users/signup | users row 생성 |
-| POST /users/login | users.email 조회, password 검증, 세션 생성 |
-| GET /products | products 목록 조회 |
-| GET /products/{id} | products.id 기준 상세 조회 |
-| POST /orders | products 가격 조회 후 orders row 생성, payment_status는 pending |
-| POST /payments/mock | orders 결제 완료 처리 후 gifts row 생성 |
-| GET /users/{id}/gifts | 수신자 기준 gifts, orders, products, users 조인 |
-| GET /gifts/{id} | gifts 기준 상품, 보낸 사람, 받는 사람, 메시지 조회 |
-| GET /gifts/{id}/barcode | gifts.barcode, barcode_image_url, status 조회 |
-| PATCH /gifts/{id}/use | gifts.status를 used로 변경, used_at 저장 |
+검토 필요:
 
-## 전체 API 작동 흐름
+- 주문 내역 조회가 M2 필수 흐름에 포함되는지
+- 주문 완료 화면 확인용으로 `GET /orders/{id}`만 있으면 충분한지
+- 주문 내역 목록은 M3 이후 선택 기능으로 분리할지
 
-1. 사용자가 회원가입합니다.
-2. 사용자가 로그인합니다.
-3. 상품 목록을 조회합니다.
-4. 상품 상세를 조회합니다.
-5. 받을 사람, 상품, 선물 메시지를 입력해서 주문을 생성합니다.
-6. 주문 생성 직후 `orders.payment_status`는 `pending`입니다.
-7. 아직 결제 전이므로 `gifts`는 발급되지 않은 상태입니다.
-8. `/payments/mock` API를 호출해서 결제 성공을 모의 처리합니다.
-9. 결제 성공 시 `orders.payment_status`가 `paid`로 변경됩니다.
-10. 결제 성공 시 `gifts` 테이블에 선물 교환권이 생성됩니다.
-11. 받은 사람은 선물함에서 선물을 조회합니다.
-12. 선물 상세와 바코드를 조회합니다.
-13. 선물을 사용하면 `gifts.status`가 `used`로 변경되고 `used_at`이 저장됩니다.
+### 4. 필드명 통일
 
-## 선물 상세 응답 필드와 DB 위치
+현재 요청/응답에서 snake_case와 camelCase가 섞여 있습니다.
 
-| API 응답 필드 | DB 위치 |
-| --- | --- |
-| giftId | gifts.id |
-| product.productId | gifts.product_id 또는 products.id |
-| product.name | products.name |
-| product.thumbnailUrl | products.thumbnail_url |
-| product.brandName | products.brand_name |
-| sender.userId | orders.buyer_id |
-| sender.name | users.name |
-| receiver.userId | orders.receiver_id |
-| receiver.name | users.name |
-| message | orders.gift_message |
-| barcode | gifts.barcode |
-| barcodeImageUrl | gifts.barcode_image_url |
-| status | gifts.status |
-| usedAt | gifts.used_at |
-| expiredAt | gifts.expired_at |
-| createdAt | gifts.created_at |
+검토 필요:
 
-## 검토 요청 사항
+- API 요청/응답은 camelCase로 통일할지
+- DB 컬럼은 snake_case로 갈지
+- `giftMessage`, `gift_message`, `message` 중 API 필드명을 무엇으로 통일할지
+- `thumbnailUrl`과 `imageUrl` 중 무엇을 사용할지
 
-### 필수 흐름 검토
+## M2 필수 여부 검토
 
-- [ ] 회원가입 → 로그인 → 상품 조회 → 주문 생성 → 결제 MOCK → 선물 발급 → 선물함 조회 → 선물 사용 흐름이 끊기지 않는가?
-- [ ] orders와 gifts의 역할 분리가 명확한가?
-- [ ] payments 테이블 없이 orders에서 결제 상태를 관리하는 방식이 적절한가?
-- [ ] `/orders`는 주문 생성만 담당하고, 실제 선물 발급은 `/payments/mock`에서 처리하는 흐름이 적절한가?
-- [ ] giftMessage 저장 위치를 `orders.gift_message`로 두는 것이 적절한가?
-- [ ] gifts에 product_id를 포함하는 구조가 팀 기준에서 이해하기 쉬운가?
-- [ ] orders 1 : 0..1 gifts 관계가 API 흐름과 맞는가?
-- [ ] 선물 사용 시 gifts.status가 `unused` → `used`로 변경되는 흐름이 명확한가?
-- [ ] 만료된 선물 처리 기준이 필요한가?
-- [ ] 이미 결제된 주문에 대한 재결제 방지 처리가 필요한가?
+### M2 필수로 보는 API
 
-### 필드명 통일 검토
+- POST /users/signup
+- POST /users/login
+- POST /users/logout
+- GET /users/me
+- GET /products
+- GET /products/{id}
+- POST /orders
+- GET /orders/{id}
+- POST /payments/mock
+- GET /users/{id}/gifts
+- GET /gifts/{id}
+- GET /gifts/{id}/barcode
+- PATCH /gifts/{id}/use
 
-- [ ] `giftMessage`와 `gift_message` 매핑이 명확한가?
-- [ ] `thumbnailUrl`과 `imageUrl` 중 어떤 필드명을 사용할지 통일했는가?
-- [ ] `brandName`을 상품 목록/상세/선물함 응답에 일관되게 포함할 것인가?
-- [ ] `userId`, `productId`, `orderId`, `giftId` 응답 필드명을 통일했는가?
+### M2 필수 여부 확인이 필요한 API
 
-### 인증/권한 검토
+- GET /users/{id}/orders
+- GET /users/{id}/gifts?status=unused
+- GET /users/{id}/gifts?status=used
 
-- [ ] buyer_id를 request body로 받을지, 로그인 사용자 정보에서 가져올지 결정했는가?
-- [ ] 내 주문 내역은 본인만 조회 가능한가?
-- [ ] 받은 선물함은 수신자 본인만 조회 가능한가?
-- [ ] 선물 상세와 바코드는 관련 사용자만 조회 가능한가?
-- [ ] 선물 사용 처리는 수신자만 가능한가?
+## 검토 체크리스트
 
-## 최종 검토 문장
+### API 흐름 검토
 
-이번 API 설계의 핵심은 주문과 선물을 분리해서, `orders`는 주문 및 결제 상태를 관리하고, `gifts`는 결제 완료 후 발급되는 선불 교환권의 바코드, 사용 상태, 만료일을 관리하는 구조입니다.
+- [ ] 회원가입 → 로그인 → 상품 조회 → 주문 생성 → 결제 MOCK → 선물함 조회 → 선물 사용 흐름이 끊기지 않는가?
+- [ ] 주문 생성 후 결제 MOCK 처리까지의 흐름이 자연스러운가?
+- [ ] 선물 발급 시점이 명확한가?
+- [ ] 선물 사용 처리는 별도 API로 분리되어 있는가?
+
+### FE 화면 기준 검토
+
+- [ ] 상품 목록 화면에 필요한 응답 필드가 충분한가?
+- [ ] 상품 상세 화면에 필요한 응답 필드가 충분한가?
+- [ ] 주문 완료 화면에 필요한 응답 필드가 충분한가?
+- [ ] 선물함 카드에 필요한 상품명, 이미지, 브랜드명, 상태가 충분한가?
+- [ ] 선물 상세 화면에 필요한 메시지, 보낸 사람, 바코드 정보가 충분한가?
+
+### API 설계 기준 검토
+
+- [ ] URL 규칙이 일관적인가?
+- [ ] 상태코드가 적절한가?
+- [ ] 에러 메시지 형식이 통일되어 있는가?
+- [ ] 인증이 필요한 API가 구분되어 있는가?
+- [ ] 권한 확인이 필요한 API가 구분되어 있는가?
+- [ ] M2와 M3 범위가 구분되어 있는가?
+
+### 필드명 검토
+
+- [ ] request body 필드명이 통일되어 있는가?
+- [ ] response data 필드명이 통일되어 있는가?
+- [ ] `imageUrl`과 `thumbnailUrl` 중 하나로 통일할 필요가 있는가?
+- [ ] `giftMessage`와 `message` 중 하나로 통일할 필요가 있는가?
+- [ ] `buyer_id`, `receiver_id`, `product_id`를 API에서도 snake_case로 받을지 결정했는가?
+
+## 검토 요청 문장
+
+위 API 설계는 ERD 설계 전 단계에서 검토를 받기 위한 초안입니다.
+
+검토 후 API 범위, 요청/응답 필드, 상태코드, M2 필수 여부를 확정한 뒤 ERD 설계에 반영할 예정입니다.
