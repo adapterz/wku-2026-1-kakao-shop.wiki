@@ -1,13 +1,5 @@
 # API 명세서
 
-## 문서 상태
-
-API 설계 검토 요청 문서입니다.
-
-본 문서는 2026-07-02 기준 1팀이 작성한 API 설계 내용을 바탕으로, 팀원 및 강사님 검토를 받기 위해 정리한 문서입니다.
-
-아직 ERD 설계 전 단계이므로, 이 문서에서는 API 범위, 요청/응답 구조, 화면 흐름에 필요한 데이터가 적절한지 확인하는 것을 목표로 합니다.
-
 ## API 설계 원본
 
 - Google Sheet: https://docs.google.com/spreadsheets/d/1jYZWidDVTHMXt_ER3BXf831VzcXIv8CYNg1_E8YXP1A/edit?gid=467895615#gid=467895615
