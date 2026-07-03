@@ -64,6 +64,8 @@
 
 ## API 명세서
 
+- API 명세서 : https://github.com/adapterz/wku-2026-1-kakao-shop/wiki/API-%EB%AA%85%EC%84%B8%EC%84%9C-(%EC%B5%9C%EC%A2%85)
+
 - Google Sheet: https://docs.google.com/spreadsheets/d/1jYZWidDVTHMXt_ER3BXf831VzcXIv8CYNg1_E8YXP1A/edit?usp=sharing
 
 ## 하위 위키 보기
