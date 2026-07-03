@@ -23,7 +23,7 @@ ERD 문서의 테이블/컬럼/관계와 실제 SQL 스크립트가 일치하는
 ## 검토받고 싶은 부분
 
 - 주문 1건당 선물 1건 발급 기준으로 `orders`와 `gifts`를 1:1 관계로 보는 것이 적절한지
-- 상태값(`payment_status`, `status`)을 DB 제약으로 관리할지, 구현 로직에서 관리해도 되는지
+- `payment_status`, `status`에 들어갈 수 있는 값을 DB에서 `paid`, `unused`, `used`처럼 제한해야 하는지, 아니면 백엔드 구현 단계에서만 관리해도 되는지
 - 익산 환승패스 관련 추가 컬럼 없이 `description`, `category`, `brand_name`, `barcode` 계열 필드로 처리해도 M2 범위에 충분한지
 
 ## 작성 기준
