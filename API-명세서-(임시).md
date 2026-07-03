@@ -1,6 +1,6 @@
 # API 명세서
 
-## API 설계 원본
+### API 설계 원본
 
 - Google Sheet: https://docs.google.com/spreadsheets/d/1jYZWidDVTHMXt_ER3BXf831VzcXIv8CYNg1_E8YXP1A/edit?gid=467895615#gid=467895615
 
