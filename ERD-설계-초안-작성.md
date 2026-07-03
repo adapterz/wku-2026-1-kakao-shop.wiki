@@ -12,6 +12,10 @@ Wayne, 1팀 ERD 설계 초안과 `schema.sql` 초안을 함께 검토 요청드�
 추가로 ERD 설계를 바탕으로 `schema.sql` 초안도 작성했기 때문에,  
 ERD 문서의 테이블/컬럼/관계와 실제 SQL 스크립트가 일치하는지도 함께 검토 부탁드립니다.
 
+### [sql 스크립트 파일]
+
+[schema.sql](https://github.com/user-attachments/files/29625257/schema.sql)
+
 ## 검토받고 싶은 부분
 
 - `users`, `products`, `orders`, `gifts` 4개 테이블 구조가 M2 필수 흐름에 적절한지
