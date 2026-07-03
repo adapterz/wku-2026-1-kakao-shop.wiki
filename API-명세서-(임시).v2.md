@@ -12,9 +12,37 @@ ERD 설계 전에 API 범위, 요청/응답 흐름, 필드명을 확정하기 �
 
 ## v2 주요 변경 사항
 
-- 모든 API URL 앞에 `/api` 접두사를 적용했습니다.
-- 결제 MOCK API를 삭제했습니다.
-내용추가 ~~~~
+Wayne 피드백을 반영하여 API 엔드포인트, 요청/응답 필드 규칙, 중복 API를 정리했습니다.
+
+### 1. 전체 API 공통 규칙 적용
+
+- 모든 API 엔드포인트 앞에 `/api` 접두사를 적용했습니다.
+  - 예: `GET /api/products`
+- JSON 요청/응답 필드명은 camelCase로 통일했습니다.
+  - 예: `buyerId`, `receiverId`, `thumbnailUrl`
+
+### 2. 중복/불필요 API 삭제 및 통합
+
+- 결제 MOCK API `POST /api/payments/mock`을 삭제했습니다.
+  - 결제는 M2 구현 범위에 포함하지 않습니다.
+  - 주문 생성 API `POST /api/orders`에서 주문 생성, 결제 완료 상태 저장, 선물 발급을 함께 처리합니다.
+
+- 바코드 전용 조회 API `GET /api/gifts/{id}/barcode`를 삭제했습니다.
+  - 선물 상세 조회 API `GET /api/gifts/{id}` 응답에 바코드 번호와 이미지 URL을 포함합니다.
+  - 프론트엔드는 선물 상세 조회 한 번으로 사용 화면에 필요한 데이터를 받을 수 있습니다.
+
+### 3. Optional 기능 분류
+
+- 주문 내역 조회 API `GET /api/users/{id}/orders`는 Optional로 분류했습니다.
+  - 주문 내역 화면은 M2 필수 화면이 아니므로 핵심 플로우 완성 후 시간이 남을 경우 구현합니다.
+
+### 4. 선물 수신자 지정 방식 결정
+
+- 선물 수신자 지정 방식은 방법 A, `나에게 선물하기`로 단순화했습니다.
+- 별도의 전화번호 유저 검색 API `GET /api/users?phone=`는 구현하지 않습니다.
+- 주문 생성 API `POST /api/orders` 요청 body에서는 `buyerId`, `receiverId`를 받지 않습니다.
+- 프론트엔드는 `productId`, `giftMessage`만 전송합니다.
+- 백엔드는 로그인 세션의 사용자 ID를 기준으로 `buyerId`와 `receiverId`를 동일하게 저장합니다.
 
 ## M2 핵심 흐름
 
