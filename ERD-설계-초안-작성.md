@@ -14,7 +14,95 @@ ERD 문서의 테이블/컬럼/관계와 실제 SQL 스크립트가 일치하는
 
 ### [sql 스크립트 파일]
 
-[schema.sql](https://github.com/user-attachments/files/29625257/schema.sql)
+## schema.sql
+
+아래 SQL 스크립트는 ERD 설계 초안을 기준으로 작성한 데이터베이스 생성 스크립트입니다.
+
+- 대상 DB: MySQL
+- 주요 테이블: `users`, `products`, `orders`, `gifts`
+- 기준 흐름: 회원가입 → 상품 조회 → 주문 생성 → 선물 발급 → 선물함 조회 → 바코드/QR 사용 처리
+
+```sql
+/*
+ * 파일명: db/schema.sql
+ * 목적: 카카오톡 선물하기 클론 프로젝트 (M2 마일스톤) 데이터베이스 생성 스크립트
+ * 특징:
+ * - API 명세서의 요청/응답 JSON 파라미터를 물리 DB 표준인 snake_case로 100% 일치시켰습니다.
+ * - orders 테이블에서 결제 상태(payment_status) 및 구매자/수신자 정보를 통합 관리합니다.
+ * - gifts 테이블은 중복 데이터를 방지하기 위해 order_id와 1:1 매핑되며, 실제 매장에서 사용하는 바코드 상태(status, used_at)를 전담 제어합니다.
+ */
+
+SET NAMES utf8mb4;
+
+DROP TABLE IF EXISTS gifts;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    birth_date DATE NULL,
+    gender VARCHAR(10) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='사용자 계정 및 프로필 정보';
+
+CREATE TABLE products (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    price INT NOT NULL,
+    description TEXT NULL,
+    thumbnail_url VARCHAR(255) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    brand_name VARCHAR(100) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='선물 및 판매 상품 카탈로그';
+
+CREATE TABLE orders (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    buyer_id BIGINT NOT NULL,
+    receiver_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    total_price INT NOT NULL,
+    payment_status VARCHAR(20) NOT NULL DEFAULT 'paid',
+    gift_message TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_orders_buyer (buyer_id),
+    INDEX idx_orders_receiver (receiver_id),
+
+    FOREIGN KEY (buyer_id) REFERENCES users(id) ON DELETE RESTRICT,
+    FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE RESTRICT,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='상품 구매 및 선물하기 결제 트랜잭션 영수증';
+
+CREATE TABLE gifts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE,
+    receiver_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    barcode VARCHAR(50) NOT NULL UNIQUE,
+    barcode_image_url VARCHAR(255) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'unused',
+    expired_at DATETIME NOT NULL,
+    used_at DATETIME NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_receiver_status (receiver_id, status),
+
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT,
+    FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE RESTRICT,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='수신자에게 발급된 모바일 교환권 및 소진 상태 관리';
+```
 
 ### [sql 시각화]
 
