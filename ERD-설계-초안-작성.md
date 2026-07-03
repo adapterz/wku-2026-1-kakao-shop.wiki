@@ -12,7 +12,7 @@ API에서 필요한 요청 데이터, 응답 데이터, 저장해야 할 데이�
 
 ## 현재 확인할 내용
 
--핵심 결론: 서비스 핵심 로직(회원가입 $\rightarrow$ 상품조회 $\rightarrow$ 결제/선물 $\rightarrow$ 바코드 사용)을 완벽히 소화하기 위해 users, products, orders, gifts 4개 테이블 구조가 최종 적합한 것으로 확정합니다.
+- 핵심 결론: 서비스 핵심 로직(회원가입 $\rightarrow$ 상품조회 $\rightarrow$ 결제/선물 $\rightarrow$ 바코드 사용)을 완벽히 소화하기 위해 users, products, orders, gifts 4개 테이블 구조가 최종 적합한 것으로 확정합니다.
 
 1. API별 필요한 데이터 확인
 결론: API 요청/응답 속성을 분석하여 4개 도메인별 필수 저장 속성을 100% 도출했습니다.
