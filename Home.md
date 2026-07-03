@@ -64,7 +64,7 @@
 
 ## API 명세서
 
-- Google Sheet: 추후 링크 추가
+- Google Sheet: https://docs.google.com/spreadsheets/d/1jYZWidDVTHMXt_ER3BXf831VzcXIv8CYNg1_E8YXP1A/edit?usp=sharing
 
 ## 하위 위키 보기
 
