@@ -170,8 +170,6 @@ Wayne 피드백을 반영하여 API 엔드포인트, 요청/응답 필드 규칙
   "message": "create_order_success",
   "data": {
     "orderId": 1,
-    "buyerId": 1,
-    "receiverId": 1,
     "productId": 1,
     "totalPrice": 4500,
     "paymentStatus": "paid",
