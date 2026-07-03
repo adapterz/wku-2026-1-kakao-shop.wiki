@@ -18,7 +18,7 @@ ERD 문서의 테이블/컬럼/관계와 실제 SQL 스크립트가 일치하는
 
 ### [sql 시각화]
 
-<img width="1534" height="838" alt="sql 시각화 이미지" src="https://github.com/user-attachments/assets/a3dac388-5d2a-420f-befe-96b6de02ca5e" />
+<img width="900" alt="sql 시각화 이미지" src="https://github.com/user-attachments/assets/a3dac388-5d2a-420f-befe-96b6de02ca5e" />
 
 ## 검토받고 싶은 부분
 
