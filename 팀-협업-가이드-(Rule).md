@@ -72,7 +72,7 @@ Kanban 보드는 현재 어떤 작업이 진행 중인지, 누가 맡고 있는�
 ## Kanban 보드 링크
 
 GitHub Project:
-https://github.com/orgs/adapterz/projects/87
+https://github.com/orgs/adapterz/projects/3
 
 ## 보드 칸 기준
 
