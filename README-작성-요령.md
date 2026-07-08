@@ -67,3 +67,4 @@ README만 수정하거나 코드 설명 주석만 추가하는 경우에는 기�
 - 브랜치: `docs/update-readme-guide`
 - 커밋: `docs: README 작성 요령 추가`
 - PR 제목: `[DOCS] README 작성 요령 추가`
+- Label : documentaion
