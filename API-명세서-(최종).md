@@ -21,6 +21,10 @@ Wayne 피드백을 반영하여 API 엔드포인트, 요청/응답 필드 규칙
 - JSON 요청/응답 필드명은 camelCase로 통일했습니다.
   - 예: `buyerId`, `receiverId`, `thumbnailUrl`
 
+- 모든 API 응답은 `status / message / data` 형식을 기본으로 사용합니다.
+  - 성공 응답과 실패 응답 모두 동일한 응답 구조를 유지합니다.
+  - 성공 응답은 `sendSuccess`, 실패 응답은 `sendError` 공통 함수를 사용합니다.
+
 ### 2. 중복/불필요 API 삭제 및 통합
 
 - 결제 MOCK API `POST /api/payments/mock`을 삭제했습니다.
