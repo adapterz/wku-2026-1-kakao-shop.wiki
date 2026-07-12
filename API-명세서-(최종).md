@@ -240,3 +240,35 @@ Wayne 피드백을 반영하여 API 엔드포인트, 요청/응답 필드 규칙
 | 선물 사용 처리 | 탑승 또는 검표 시 사용 처리 |
 
 실시간 버스 도착 정보, 실제 교통카드 연동, 외부 검표 인증은 M2 범위에 포함하지 않습니다.
+
+## Auth 입력 검증 규칙
+
+### 회원가입 `POST /api/auth/signup`
+
+필수 입력값:
+- email
+- password
+- name
+- phone
+- birthDate
+- gender
+- 약관 동의는 FE에서 필수 체크
+
+이메일 규칙:
+- `@` 포함
+- 도메인에 `.` 포함
+- 최상위 도메인 2자 이상
+- `1@1`, `a@b.co` 같은 비정상 값 차단
+
+비밀번호 규칙:
+- 8자 이상
+- 영문 + 숫자 포함
+- 같은 문자 반복 불가
+- 대표 약한 비밀번호 불가
+- 이메일과 동일한 비밀번호 불가
+
+실패 message:
+- `missing_required_fields`
+- `invalid_email_format`
+- `weak_password`
+- `already_registered_email`
