@@ -1,71 +1,80 @@
 # ERD 설계
 
-
 ## 설계 기준
 
-- **API 명세 v2 기준:** API 명세서의 요청/응답 데이터를 기준으로 저장해야 할 엔티티와 속성을 정리했습니다.
-- **M2 필수 흐름 기준:** 회원가입부터 환승패스 사용 처리까지 이어지는 핵심 흐름을 기준으로 설계했습니다.
-- **익산 환승패스 테마 반영:** 기존 선물하기 구조는 유지하고, 상품 데이터·발급물·사용처·화면 문구를 익산 환승패스 기준으로 치환합니다.
-- **제외 범위:** 실제 결제, 외부 QR 인증, 실시간 교통 정보, 포인트, 쿠폰, 후기, 검색 등은 M2 범위에서 제외합니다.
-- **명명 규칙:** API의 논리 데이터 이름은 camelCase, DB 컬럼명은 snake_case 기준으로 정리합니다.
+- **API 중심 설계(API-First Design):** REST API 명세서의 Request와 Response를 분석하여 영속적으로 저장해야 하는 데이터를 기준으로 엔티티와 속성을 도출했습니다.
+- **M2 필수 흐름 기준:** 회원가입 → 상품 조회 → 주문 생성 → 환승패스 발급 → 선물함 조회 → QR/바코드 사용까지 이어지는 핵심 기능을 지원하도록 설계했습니다.
+- **익산 환승패스 테마 반영:** 기존 카카오 선물하기 구조를 유지하면서 상품, 발급물, 사용처 등을 익산 철도·버스 연계교통 환승패스 서비스에 맞게 적용했습니다.
+- **제외 범위:** 실제 PG 결제, 외부 QR 인증, 실시간 교통 정보, 포인트, 쿠폰, 후기, 검색 기능 등은 M2 범위에서 제외했습니다.
+- **명명 규칙:** API의 논리 데이터는 camelCase, 데이터베이스 컬럼은 snake_case를 기준으로 설계했습니다.
 
 ---
 
-## 현재 확인할 내용
+## API 분석 기반 ERD 설계 결과
 
 > **핵심 결론**  
-M2 핵심 흐름인 `회원가입 → 상품 조회 → 주문 생성 → 환승패스 발급 → 선물함 확인 → QR/바코드 사용`을 구현하기 위해 **`users`, `products`, `orders`, `gifts` 총 4개 테이블 구조**로 설계했습니다.
+> API 명세서를 분석한 결과, M2 핵심 흐름인 **회원가입 → 상품 조회 → 주문 생성 → 환승패스 발급 → 선물함 조회 → QR/바코드 사용**을 구현하기 위해 `users`, `products`, `orders`, `gifts` 총 4개의 핵심 엔티티로 설계했습니다.
 
 ### 1. API별 필요한 데이터 확인
 
-API 요청/응답 속성을 기준으로 4개 핵심 도메인의 필수 저장 속성을 도출했습니다.
+REST API의 Request Body와 Response Body를 분석하여 데이터베이스에 영속적으로 저장해야 하는 데이터를 도출했습니다.
 
-| 도메인 | 테이블 | 필요한 데이터 |
+단순 응답용 데이터나 계산 가능한 값은 저장하지 않고, 서비스 운영에 필요한 핵심 데이터만 테이블로 설계했습니다.
+
+| API | 사용 테이블 | 저장 목적 |
 | --- | --- | --- |
-| 회원 | `users` | 가입, 로그인, 내 정보 조회를 위한 계정 정보 |
-| 상품 | `products` | 환승패스 상품 목록 및 상세 조회를 위한 상품 정보 |
-| 주문 | `orders` | 환승패스 주문 생성 및 주문 결과 확인을 위한 주문 정보 |
-| 발급물 | `gifts` | 발급된 환승패스의 QR/바코드 정보와 사용 상태 |
+| 회원가입 / 로그인 | `users` | 사용자 계정 및 인증 정보 관리 |
+| 상품 목록 / 상세 조회 | `products` | 환승패스 상품 정보 관리 |
+| 주문 생성 | `orders` | 주문 및 결제 정보 관리 |
+| 선물 조회 / 선물 사용 | `gifts` | 발급된 QR·바코드 및 사용 상태 관리 |
+
+---
 
 ### 2. 4개 테이블로 분리한 이유
 
-`users`, `products`, `orders`, `gifts`는 각각 데이터의 역할과 변경 시점이 다르기 때문에 분리했습니다.
+REST API의 역할과 데이터의 생명주기를 기준으로 엔티티를 분리했습니다.
 
-- `users`: 회원 계정과 로그인 정보를 관리
-- `products`: 환승패스 상품 정보를 관리
-- `orders`: 주문 생성 기록을 관리
-- `gifts`: 주문 후 발급된 환승패스/QR과 사용 상태를 관리
+- `users` : 회원가입, 로그인, 내 정보 조회를 위한 사용자 정보 관리
+- `products` : 상품 목록 및 상세 조회를 위한 상품 정보 관리
+- `orders` : 주문 생성 및 주문 이력 관리
+- `gifts` : 발급된 환승패스와 QR/바코드 사용 상태 관리
 
-환승패스 상품 정보가 변경되더라도, 이미 생성된 주문 내역과 발급된 환승패스의 사용 상태는 독립적으로 유지되어야 하므로 4개 테이블로 분리했습니다.
+각 API가 관리하는 데이터의 책임과 변경 시점이 서로 다르므로 4개의 독립된 테이블로 설계했습니다.
+
+---
 
 ### 3. `orders`와 `gifts` 역할 구분
 
-`orders`와 `gifts`는 아래처럼 역할을 분리했습니다.
+`POST /api/orders` API는 주문 생성과 동시에 환승패스를 발급하지만, 주문 정보와 발급물은 역할이 다르므로 별도의 테이블로 관리합니다.
 
 | 테이블 | 역할 |
 | --- | --- |
-| `orders` | 누가, 어떤 환승패스 상품을 주문했고, 누구에게 보냈는지 기록 |
-| `gifts` | 주문 후 실제로 발급된 QR/바코드와 사용 상태 관리 |
+| `orders` | 구매자, 수신자, 상품, 주문 금액 등 주문 생성 기록 관리 |
+| `gifts` | 주문 완료 후 발급되는 QR/바코드와 사용 상태 관리 |
 
-즉, `orders`는 주문 생성 기록을 담당하고, `gifts`는 선물함에 들어가는 실제 사용 가능한 환승패스 발급물을 담당합니다.
+즉, `orders`는 주문 이력을 관리하고, `gifts`는 실제 선물함에서 사용하는 환승패스 발급물을 관리합니다.
 
-### 4. 환승패스 사용 상태 관리 위치
+---
 
-환승패스 사용 상태는 `gifts` 테이블에서 관리합니다.
+### 4. 환승패스 사용 상태 관리
 
-- `gifts.status`: `unused`, `used` 상태 관리
-- `gifts.used_at`: 실제 사용 처리된 시각 관리
-- `PATCH /api/gifts/{id}/use` 호출 시 `gifts.status`를 `used`로 변경
+환승패스 사용 여부는 `gifts` 테이블에서 관리합니다.
 
-`orders`는 주문이 생성되었다는 기록을 관리하고, 실제 QR/바코드 사용 여부는 `gifts`에서 관리하는 구조입니다.
+- `gifts.status` : `unused`, `used` 상태 관리
+- `gifts.used_at` : 실제 사용 처리 시각 기록
+- `PATCH /api/gifts/{id}/use` 호출 시 `gifts` 테이블만 변경
+
+주문(`orders`)은 생성된 거래 기록을 유지하며, 실제 QR/바코드 사용 여부는 `gifts`에서 별도로 관리하도록 설계했습니다.
+
+---
 
 ### 5. M2 범위에서 제외한 테이블
 
-M2 필수 흐름에 필요하지 않은 기능은 테이블로 분리하지 않았습니다.
+다음 기능은 API 명세(M2)에 포함되지 않아 별도의 엔티티로 설계하지 않았습니다.
 
-- 실제 결제/PG 연동 로그
+- 실제 결제(PG) 연동 로그
 - 포인트
-- 쿠폰 발급
+- 쿠폰
 - 찜
 - 후기
 - 검색
@@ -87,9 +96,9 @@ M2 필수 흐름에 필요하지 않은 기능은 테이블로 분리하지 않�
 | 테이블 | 역할 |
 | --- | --- |
 | `users` | 회원 계정, 인증 정보 및 환승패스 송·수신 주체 관리 |
-| `products` | 시내버스 1일권, 환승 10회권, 승차권 묶음 등 환승패스 상품 정보 관리 |
-| `orders` | 환승패스 상품 주문 생성 및 수신자 정보 관리 |
-| `gifts` | 수신자에게 발급된 환승패스 QR/바코드와 사용 상태 관리 |
+| `products` | 환승패스 상품 정보 관리 |
+| `orders` | 주문 생성 기록 및 수신자 정보 관리 |
+| `gifts` | 발급된 환승패스 QR/바코드와 사용 상태 관리 |
 
 ---
 
@@ -121,45 +130,49 @@ M2 필수 흐름에 필요하지 않은 기능은 테이블로 분리하지 않�
 | `id` | BIGINT | PK, Auto Increment | `1` | 상품 고유 식별자 |
 | `name` | VARCHAR(255) | NOT NULL | `"익산 시내버스 1일권"` | 환승패스 상품명 |
 | `price` | INT | NOT NULL | `5000` | 판매 금액 |
-| `description` | TEXT | NULL | `"익산역 도착 후 시내버스 탑승 시 사용할 수 있는 1일권"` | 상품 상세 설명, 경유지, 소요시간, 사용 안내 |
+| `description` | TEXT | NULL | `"익산역 도착 후 시내버스 탑승 시 사용할 수 있는 1일권"` | 상품 상세 설명 |
 | `thumbnail_url` | VARCHAR(255) | NOT NULL | `"/image/pass/day-pass.png"` | 상품 대표 이미지 경로 |
 | `category` | VARCHAR(50) | NOT NULL | `"day_pass"` | 환승패스 종류 구분 |
-| `brand_name` | VARCHAR(100) | NOT NULL | `"익산시 교통"` | 운영 기관 또는 노선 이름 |
+| `brand_name` | VARCHAR(100) | NOT NULL | `"익산시 교통"` | 운영 기관 |
 | `created_at` | DATETIME | NOT NULL | `2026-07-01 09:00:00` | 상품 등록 일시 |
 | `updated_at` | DATETIME | NOT NULL | `2026-07-01 09:00:00` | 상품 수정 일시 |
 
 ### ③ `orders` 주문 테이블
 
-**역할 요약:** 구매자와 수신자를 기준으로 환승패스 주문 생성 기록을 관리합니다.
+**역할 요약:** 구매자의 주문 정보와 선물 대상 정보를 저장하는 테이블입니다.
+
+회원 선물뿐 아니라 비회원 문자 선물도 지원하기 위해 수신자 Snapshot 정보를 함께 저장합니다.
 
 | 컬럼명 | 데이터 타입 | 제약 조건 | 예시 데이터 | 설명 |
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | BIGINT | PK, Auto Increment | `1` | 주문 고유 식별자 |
-| `buyer_id` | BIGINT | FK (`users.id`) | `1` | 환승패스를 주문한 사용자 ID |
-| `receiver_id` | BIGINT | FK (`users.id`) | `1` | 환승패스를 받는 사용자 ID |
-| `product_id` | BIGINT | FK (`products.id`) | `1` | 주문한 환승패스 상품 ID |
-| `total_price` | INT | NOT NULL | `5000` | 최종 주문 금액 |
-| `payment_status` | VARCHAR(20) | NOT NULL | `"paid"` | 주문/결제 상태 |
-| `gift_message` | TEXT | NULL | `"익산 도착하면 이 패스로 이동해!"` | 선물 메시지 |
+| `buyer_id` | BIGINT | FK (`users.id`) | `1` | 주문 생성 사용자 |
+| `receiver_id` | BIGINT | FK (`users.id`), NULL 가능 | `1` | 가입 수신자 ID |
+| `receiver_phone` | VARCHAR(20) | NULL | `"010-1111-2222"` | 수신자 전화번호 Snapshot |
+| `receiver_name` | VARCHAR(50) | NULL | `"김철수"` | 수신자 이름 Snapshot |
+| `product_id` | BIGINT | FK (`products.id`) | `1` | 주문 상품 ID |
+| `total_price` | INT | NOT NULL | `5000` | 최종 결제 금액 |
+| `payment_status` | VARCHAR(20) | NOT NULL | `"paid"` | 주문 상태 |
+| `gift_message` | TEXT | NULL | `"익산 도착하면 사용해!"` | 선물 메시지 |
 | `created_at` | DATETIME | NOT NULL | `2026-07-03 11:15:00` | 주문 생성 일시 |
 | `updated_at` | DATETIME | NOT NULL | `2026-07-03 11:15:00` | 주문 수정 일시 |
 
 ### ④ `gifts` 발급된 환승패스/QR 테이블
 
-**역할 요약:** 주문을 통해 수신자에게 발급된 환승패스 QR/바코드와 사용 상태를 관리합니다.
+**역할 요약:** 주문 완료 후 발급되는 모바일 교환권과 사용 상태를 관리합니다.
 
 | 컬럼명 | 데이터 타입 | 제약 조건 | 예시 데이터 | 설명 |
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | BIGINT | PK, Auto Increment | `1` | 발급된 환승패스 고유 식별자 |
 | `order_id` | BIGINT | FK (`orders.id`), UNIQUE | `1` | 연결된 주문 ID |
-| `receiver_id` | BIGINT | FK (`users.id`) | `1` | 실제 환승패스 소유자 ID |
-| `product_id` | BIGINT | FK (`products.id`) | `1` | 발급 대상 환승패스 상품 ID |
+| `receiver_id` | BIGINT | FK (`users.id`), NULL 가능 | `1` | 실제 소유자 ID |
+| `product_id` | BIGINT | FK (`products.id`) | `1` | 발급 대상 상품 |
 | `barcode` | VARCHAR(50) | NOT NULL, UNIQUE | `"IKSANPASS202607030001"` | QR/바코드 번호 |
-| `barcode_image_url` | VARCHAR(255) | NOT NULL | `"/barcode/iksan-pass-1.png"` | QR/바코드 이미지 경로 |
-| `status` | VARCHAR(20) | NOT NULL | `"unused"` | 사용 상태 (`unused`, `used`) |
-| `expired_at` | DATETIME | NOT NULL | `2026-07-04 23:59:59` | 사용 가능 만료 일시 |
-| `used_at` | DATETIME | NULL | `NULL` | 실제 사용 처리 일시 |
-| `created_at` | DATETIME | NOT NULL | `2026-07-03 11:20:00` | 환승패스 발급 일시 |
+| `barcode_image_url` | VARCHAR(255) | NOT NULL | `"/barcode/iksan-pass-1.png"` | QR/바코드 이미지 |
+| `status` | VARCHAR(20) | NOT NULL | `"unused"` | 사용 상태 |
+| `expired_at` | DATETIME | NOT NULL | `2026-07-04 23:59:59` | 만료 일시 |
+| `used_at` | DATETIME | NULL | `NULL` | 실제 사용 시각 |
+| `created_at` | DATETIME | NOT NULL | `2026-07-03 11:20:00` | 발급 일시 |
 | `updated_at` | DATETIME | NOT NULL | `2026-07-03 11:20:00` | 상태 수정 일시 |
 
 ---
@@ -168,41 +181,39 @@ M2 필수 흐름에 필요하지 않은 기능은 테이블로 분리하지 않�
 
 | 관계 | 설명 |
 | --- | --- |
-| `users` ↔ `orders` | 사용자 1명은 여러 개의 환승패스 주문을 생성할 수 있습니다. |
-| `users` ↔ `gifts` | 사용자 1명은 여러 개의 환승패스를 받을 수 있습니다. |
-| `products` ↔ `orders` | 환승패스 상품 1개는 여러 주문에 포함될 수 있습니다. |
-| `products` ↔ `gifts` | 환승패스 상품 1개는 여러 발급 내역으로 연결될 수 있습니다. |
-| `orders` ↔ `gifts` | 주문 1건당 1개의 환승패스 QR/바코드가 발급되는 1:1 관계입니다. |
+| `users` ↔ `orders` | 사용자 1명은 여러 개의 주문을 생성할 수 있습니다. |
+| `users` ↔ `gifts` | 사용자 1명은 여러 개의 환승패스를 받을 수 있습니다. 비회원 선물은 `receiver_id = NULL`로 저장됩니다. |
+| `products` ↔ `orders` | 상품 1개는 여러 주문에 포함될 수 있습니다. |
+| `products` ↔ `gifts` | 상품 1개는 여러 발급 내역과 연결될 수 있습니다. |
+| `orders` ↔ `gifts` | 주문 생성 시 교환권이 발급되며, `order_id UNIQUE`를 통해 1:1 관계를 보장합니다. |
 
 ```text
-+-------------------+       +--------------------+
-|       users       |       |      products      |
-+-------------------+       +--------------------+
-| id (PK)           |<---+  | id (PK)            |<---+
-| email (UK)        |    |  | name               |    |
-+-------------------+    |  +--------------------+    |
-  ^               ^      |    ^                       |
-  | (buyer)       |      |    |                       |
-  | 1:N           | 1:N  |    | 1:N                   | 1:N
-+-------------------+    |  +--------------------+    |
-|      orders       |    |  |       gifts        |    |
-+-------------------+    |  +--------------------+    |
-| id (PK)           |    +--| receiver_id (FK)   |    |
-| buyer_id (FK)     |-------| order_id (FK, UK)  |    |
-| product_id (FK)   |  1:1  | product_id (FK)    |----+
-| total_price       |       | barcode (UK)       |
-+-------------------+       +--------------------+
++-----------+              +------------+
+|   users   |              |  products  |
++-----+-----+              +-----+------+
+      |                          |
+      | 1                        | 1
+      |                          |
+      | N                        | N
++-----v--------------------------v-----+
+|               orders                 |
+| buyer_id                             |
+| receiver_id (NULL 가능)              |
+| receiver_name                        |
+| receiver_phone                       |
++------------------+-------------------+
+                   |
+                   | 1
+                   |
+                   | 1 (UNIQUE)
++------------------v-------------------+
+|                gifts                 |
+| order_id                             |
+| receiver_id (NULL 가능)              |
+| barcode                              |
+| status                               |
++--------------------------------------+
 ```
-
----
-
-## schema.sql
-
-아래 SQL 스크립트는 ERD 설계 초안을 기준으로 작성한 데이터베이스 생성 스크립트입니다.
-
-- 대상 DB: MySQL
-- 주요 테이블: `users`, `products`, `orders`, `gifts`
-- 기준 흐름: 회원가입 → 상품 조회 → 주문 생성 → 환승패스 발급 → 선물함 조회 → QR/바코드 사용 처리
 
 ```/*
  * 파일명: db/schema.sql
