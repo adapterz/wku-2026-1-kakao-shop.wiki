@@ -85,7 +85,7 @@ REST API의 역할과 데이터의 생명주기를 기준으로 엔티티를 분
 
 ## SQL 시각화
 
-<img width="900" alt="sql 시각화 이미지" src="https://github.com/user-attachments/assets/a3dac388-5d2a-420f-befe-96b6de02ca5e" />
+[Untitled.pdf](https://github.com/user-attachments/files/30034547/Untitled.pdf)
 
 ---
 
