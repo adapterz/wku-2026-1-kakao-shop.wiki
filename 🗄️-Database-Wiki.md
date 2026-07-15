@@ -138,6 +138,7 @@ source db/schema.sql;
 -- 4. 초기 시드 데이터 삽입 (익산 환승패스 18종 및 데모 계정)
 source db/seed.sql;
 ---
+```
 
 ## 5. 테크 로그 및 주요 의사결정 (Tech Log)
 
