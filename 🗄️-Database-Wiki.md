@@ -139,7 +139,7 @@ source db/schema.sql;
 source db/seed.sql;
 ---
 
-# 5. 테크 로그 및 주요 의사결정 (Tech Log)
+## 5. 테크 로그 및 주요 의사결정 (Tech Log)
 
 > **[요약] 데이터 정합성 확보 및 보안 강화를 위해 수행한 검증 기록**
 
