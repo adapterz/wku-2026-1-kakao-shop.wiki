@@ -69,8 +69,7 @@
       </td>
       <td align="center" valign="top">
         <img
-          src="https://github.com/user-attachments/assets/b0f3a0c5-7b57-4a85-a7ad-d9f7600fab12"
-          alt="익산 환승패스 C안 기반 개선 화면"
+<img width="392" height="917" alt="image" src="https://github.com/user-attachments/assets/282e644e-dac0-489a-a2ce-e4e2afe088c3" />          alt="익산 환승패스 C안 기반 개선 화면"
           width="380"
         />
       </td>
